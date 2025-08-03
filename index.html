@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Malla Curricular Contaduría Pública - UBA</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #fefaff;
+      color: #333;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1, h2 {
+      text-align: center;
+      color: #7da6ff;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .cell {
+      background: #e3f0ff;
+      padding: 10px;
+      border-radius: 12px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.3s, transform 0.2s;
+      font-size: 0.85rem;
+    }
+
+    .cell.locked {
+      background: #ffd6e0;
+      cursor: not-allowed;
+    }
+
+    .cell.completed {
+      background: #d0ffe0;
+      text-decoration: line-through;
+    }
+
+    .cell:hover {
+      transform: scale(1.03);
+    }
+
+    .tooltip {
+      position: absolute;
+      bottom: 110%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ffc0cb;
+      color: #000;
+      padding: 6px 10px;
+      border-radius: 5px;
+      white-space: nowrap;
+      font-size: 0.75rem;
+      display: none;
+      z-index: 10;
+    }
+
+    .cell.locked:hover .tooltip {
+      display: block;
+    }
+
+    .controls {
+      text-align: center;
+      margin-top: 30px;
+    }
+
+    #congrats {
+      display: none;
+      font-size: 1.6rem;
+      font-weight: bold;
+      color: #6bcf77;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Malla Curricular Interactiva</h1>
+  <h2>Contaduría Pública - UBA</h2>
+
+  <div id="grid" class="grid"></div>
+
+  <div class="controls">
+    <p id="congrats">Felicidades por tu logro Ani, eres la mejor</p>
+  </div>
+
+  <script>
+    const materias = [
+      // Año 1 - Semestre I
+      { nombre: 'Matemáticas Básicas', sem: 1 },
+      { nombre: 'Derecho comercial y Societario', sem: 1 },
+      { nombre: 'Introducción a la Informática', sem: 1 },
+      { nombre: 'Introducción a la formación profesional', sem: 1 },
+      { nombre: 'Habilidades Comunicativas', sem: 1 },
+
+      // Año 1 - Semestre II
+      { nombre: 'Cálculo Diferencial', sem: 2, req: ['Matemáticas Básicas'] },
+      { nombre: 'Derecho Laboral', sem: 2 },
+      { nombre: 'Fundamentos de Administración', sem: 2 },
+      { nombre: 'Fundamentos de Contabilidad', sem: 2 },
+      { nombre: 'Matemáticas Financieras', sem: 2 },
+
+      // Año 2 - Semestre III
+      { nombre: 'Cálculo Integral', sem: 3, req: ['Cálculo Diferencial'] },
+      { nombre: 'Microeconomía', sem: 3 },
+      { nombre: 'Fundamentos de Costos', sem: 3 },
+      { nombre: 'Contabilidad de los Recursos', sem: 3 },
+      { nombre: 'Electiva I', sem: 3 },
+      { nombre: 'Fundamentación Ambiental', sem: 3 },
+
+      // Año 2 - Semestre IV
+      { nombre: 'Estadística General', sem: 4 },
+      { nombre: 'Macroeconomía', sem: 4 },
+      { nombre: 'Sistemas de Costeo Tradicional', sem: 4, req: ['Fundamentos de Costos'] },
+      { nombre: 'Contabilidad de las Fuentes de Financiación', sem: 4 },
+      { nombre: 'Inglés I', sem: 4 },
+
+      // Año 3 - Semestre V
+      { nombre: 'Costos Modernos', sem: 5 },
+      { nombre: 'Estados Financieros', sem: 5 },
+      { nombre: 'Inglés II', sem: 5, req: ['Inglés I'] },
+
+      // Año 3 - Semestre VI
+      { nombre: 'Contabilidad de Gestión', sem: 6 },
+      { nombre: 'Presupuesto', sem: 6 },
+      { nombre: 'Teoría e Investigación Contable', sem: 6 },
+      { nombre: 'Sistemas de información contable', sem: 6 },
+      { nombre: 'Electiva II', sem: 6 },
+      { nombre: 'Inglés III', sem: 6, req: ['Inglés II'] },
+
+      // Año 4 - Semestre VII
+      { nombre: 'Investigación de Operaciones', sem: 7 },
+      { nombre: 'Métodos Cuantitativos aplicados a la Contabilidad I', sem: 7 },
+      { nombre: 'Contabilidad Gubernamental', sem: 7 },
+      { nombre: 'Herramientas informáticas para la gestión', sem: 7 },
+      { nombre: 'Inglés IV', sem: 7, req: ['Inglés III'] },
+
+      // Año 4 - Semestre VIII
+      { nombre: 'Optativa I', sem: 8 },
+      { nombre: 'Instrumentos Financieros', sem: 8 },
+      { nombre: 'Métodos Cuantitativos aplicados a Contabilidad II', sem: 8 },
+      { nombre: 'Impuestos directos', sem: 8 },
+      { nombre: 'Teoría general del Control', sem: 8 },
+      { nombre: 'Seminario de Investigación', sem: 8 },
+
+      // Año 5 - Semestre IX
+      { nombre: 'Optativa II', sem: 9 },
+      { nombre: 'Contabilidad Social y Ambiental', sem: 9 },
+      { nombre: 'Análisis de decisiones', sem: 9 },
+      { nombre: 'Impuestos indirectos y retenciones', sem: 9 },
+      { nombre: 'Auditoría y análisis de datos', sem: 9 },
+      { nombre: 'Trabajo de Grado', sem: 9 },
+
+      // Año 5 - Semestre X
+      { nombre: 'Optativa III', sem: 10 },
+      { nombre: 'Ética del contador', sem: 10 },
+      { nombre: 'Gerencia Estratégica', sem: 10 },
+      { nombre: 'Procedimiento y planeación tributaria', sem: 10 },
+      { nombre: 'Revisoria Fiscal', sem: 10 },
+      { nombre: 'Electiva III', sem: 10 },
+      { nombre: 'Ciencia, Tecnología y Sociedad', sem: 10 }
+    ];
+
+    const state = JSON.parse(localStorage.getItem('malla')) || {};
+    const grid = document.getElementById('grid');
+
+    materias.forEach((mat) => {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.nombre = mat.nombre;
+
+      const isCompleted = state[mat.nombre];
+      const isLocked = mat.req && !mat.req.every(req => state[req]);
+
+      if (isCompleted) cell.classList.add('completed');
+      if (isLocked && !isCompleted) cell.classList.add('locked');
+
+      const tooltip = document.createElement('div');
+      tooltip.className = 'tooltip';
+      tooltip.textContent = isLocked ? `Falta: ${mat.req.filter(r => !state[r]).join(', ')}` : '';
+      cell.appendChild(tooltip);
+
+      const label = document.createElement('div');
+      label.innerHTML = `<strong>${mat.nombre}</strong>`;
+      cell.appendChild(label);
+
+      cell.addEventListener('click', () => {
+        if (cell.classList.contains('locked')) return;
+        state[mat.nombre] = !state[mat.nombre];
+        localStorage.setItem('malla', JSON.stringify(state));
+        location.reload();
+      });
+
+      grid.appendChild(cell);
+    });
+
+    if (materias.every(m => state[m.nombre])) {
+      document.getElementById('congrats').style.display = 'block';
+    }
+  </script>
+</body>
+</html>
